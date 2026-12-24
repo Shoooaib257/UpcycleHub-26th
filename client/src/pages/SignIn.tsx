@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from "react-router-dom";
-import { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from "@clerk/clerk-react";
+import { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from "@clerk/react";
 import { Loading } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { demoSignIn, useAuth } from "@/context/auth";

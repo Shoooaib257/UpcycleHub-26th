@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ClerkProvider, useAuth as useClerkAuth } from "@clerk/clerk-react";
+import { ClerkProvider, useAuth as useClerkAuth } from "@clerk/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError, setTokenGetter } from "@/lib/api";
 
