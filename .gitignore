@@ -46,3 +46,6 @@ vite.config.ts.*
 .netlify
 # Local demo database
 .data
+
+# Vercel
+.vercel

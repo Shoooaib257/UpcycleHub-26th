@@ -14,7 +14,7 @@ import { api, imageUrl } from "@/lib/api";
 import { shortTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-// shortcut: polling, because Netlify functions cannot hold a WebSocket open. React Query pauses it in hidden tabs.
+// shortcut: polling, because serverless functions cannot hold a WebSocket open. React Query pauses it in hidden tabs.
 const CHAT_POLL_MS = 4_000;
 const LIST_POLL_MS = 15_000;
 
