@@ -16,7 +16,8 @@ await build({
   external: ["pg-native"], footer: { js: "module.exports = module.exports.default;" },
 });
 json(`${fn}/package.json`, { type: "commonjs" });
-json(`${fn}/.vc-config.json`, { runtime: "nodejs22.x", handler: "index.js", launcherType: "Nodejs", shouldAddHelpers: false });
+// Mumbai, next to the database: every request makes several queries, so distance adds up.
+json(`${fn}/.vc-config.json`, { runtime: "nodejs22.x", handler: "index.js", launcherType: "Nodejs", shouldAddHelpers: false, regions: ["bom1"] });
 json(`${out}/config.json`, {
   version: 3,
   routes: [
