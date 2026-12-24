@@ -17,9 +17,11 @@ export function clerkAuth(secretKey: string, jwtKey?: string): Auth {
       try {
         return (await verifyToken(token, { secretKey, jwtKey })).sub;
       } catch (err) {
-        // A bad token is a 401; failing to reach Clerk must not look like one.
+        // A bad token is a 401. A wrong secret key or an unreachable Clerk is our fault and must not look like one.
         const reason = (err as { reason?: string }).reason ?? "";
-        if (reason.startsWith("jwk-") && reason !== "jwk-kid-mismatch") throw err;
+        if (reason === "secret-key-invalid" || (reason.startsWith("jwk-") && reason !== "jwk-kid-mismatch")) throw err;
+        // jwk-kid-mismatch here usually means the secret and publishable keys are from different Clerk apps.
+        console.warn(`Rejected sign-in token: ${reason || "unreadable"}`);
         return null;
       }
     },
