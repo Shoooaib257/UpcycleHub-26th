@@ -38,7 +38,7 @@ export default function Messages() {
   return (
     <div className="page flex flex-1 flex-col py-6 lg:py-10">
       <h1 className={cn("mb-6 text-4xl", id && "hidden lg:block")}>Messages</h1>
-      <div className="panel grid h-[calc(100dvh-8rem)] min-h-[26rem] overflow-hidden lg:h-[40rem] lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className={cn("panel grid md:h-[calc(100dvh-8rem)] min-h-[26rem] overflow-hidden lg:h-[40rem] lg:grid-cols-[20rem_minmax(0,1fr)]", id ? "h-[calc(100dvh-8rem)]" : "h-[calc(100dvh-16rem)]")}>
         <ul className={cn("overflow-y-auto lg:border-r", id && "hidden lg:block")} aria-label="Chats">
           {data.map((c) => (
             <li key={c.id} className="border-b">
@@ -117,7 +117,7 @@ function Chat({ chat }: { chat: ConversationSummary }) {
             const day = format(new Date(m.createdAt), "MMMM d");
             const newDay = i === 0 || day !== format(new Date(messages[i - 1].createdAt), "MMMM d");
             return (
-              <li key={m.id} className="flex flex-col">
+              <li key={m.id} className="flex flex-col duration-200 animate-in fade-in slide-in-from-bottom-2">
                 {newDay && <span className="my-3 self-center text-xs text-muted-foreground">{day}</span>}
                 <div className={cn("max-w-[80%] rounded-2xl px-4 py-2", mine ? "self-end bg-primary text-white" : "self-start bg-secondary")}>
                   <span className="sr-only">{mine ? "You" : chat.other.name}: </span>

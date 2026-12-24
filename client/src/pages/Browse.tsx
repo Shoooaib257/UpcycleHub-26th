@@ -9,6 +9,7 @@ import { Empty, LoadError } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTitle } from "@/hooks/use-title";
+import { glide } from "@/lib/flight";
 import { api } from "@/lib/api";
 import { parsePrice } from "@/lib/format";
 
@@ -20,10 +21,10 @@ const SORT_OPTIONS = [
 ];
 const PRICES = [
   { value: "any", label: "Any price" },
-  { value: "0-50", label: "Under $50" },
-  { value: "50-100", label: "$50 to $100" },
-  { value: "100-250", label: "$100 to $250" },
-  { value: "250-", label: "$250 and up" },
+  { value: "0-500", label: "Under ₹500" },
+  { value: "500-2000", label: "₹500 to ₹2,000" },
+  { value: "2000-5000", label: "₹2,000 to ₹5,000" },
+  { value: "5000-", label: "₹5,000 and up" },
 ];
 
 export default function Browse() {
@@ -59,6 +60,15 @@ export default function Browse() {
     queryFn: () => api<ProductPage>(`/products?${request}`),
     placeholderData: keepPreviousData,
   });
+  // The cards on screen lag one step behind the data, so they can glide to their new places.
+  const [shown, setShown] = useState(data?.products);
+  useEffect(() => {
+    if (!data) return;
+    if (!shown) setShown(data.products);
+    else if (shown !== data.products) glide(() => setShown(data.products));
+  }, [data]);
+  const items = shown ?? data?.products;
+
   const filtered = ["q", "category", "condition", "price"].some(get);
   const goTo = (page: number) => { update({ page: page > 1 ? String(page) : "" }); window.scrollTo(0, 0); };
 
@@ -82,9 +92,9 @@ export default function Browse() {
       </div>
 
       {error ? <LoadError error={error} retry={refetch} />
-        : !data ? <ProductGridSkeleton />
-        : data.products.length === 0 ? <Empty title="Nothing matches">Try fewer words or a wider price range.</Empty>
-        : <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}><ProductGrid items={data.products} /></div>}
+        : !data || !items ? <ProductGridSkeleton />
+        : items.length === 0 ? <Empty title="Nothing matches">Try fewer words or a wider price range.</Empty>
+        : <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}><ProductGrid items={items} sorting /></div>}
 
       {data && !error && data.pages > 1 && (
         <nav className="mt-12 flex items-center justify-center gap-4" aria-label="Pages">

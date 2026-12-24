@@ -46,7 +46,7 @@ export function ClerkSession({ publishableKey, children }: { publishableKey: str
       afterSignOutUrl="/"
       routerPush={(to) => navigate(to)}
       routerReplace={(to) => navigate(to, { replace: true })}
-      appearance={{ variables: { colorPrimary: "#09674a", borderRadius: "0.625rem", fontFamily: "inherit" } }}
+      appearance={{ variables: { colorPrimary: "#566f28", borderRadius: "0.875rem", fontFamily: "inherit" } }}
     >
       <ClerkBridge>{children}</ClerkBridge>
     </ClerkProvider>

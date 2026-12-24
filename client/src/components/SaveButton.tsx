@@ -5,6 +5,7 @@ import { Heart } from "lucide-react";
 import { useAuth, useSignInUrl } from "@/context/auth";
 import { toast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
+import { stitch } from "@/lib/stitch";
 import { cn } from "@/lib/utils";
 
 export default function SaveButton({ id, title, saved, className }: { id: number; title: string; saved: boolean; className?: string }) {
@@ -30,8 +31,12 @@ export default function SaveButton({ id, title, saved, className }: { id: number
       aria-pressed={on}
       aria-label={`Save ${title}`}
       disabled={isPending}
-      onClick={() => (userId ? mutate(!on) : navigate(signInUrl))}
-      className={cn("flex size-10 items-center justify-center rounded-full bg-white text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", className)}
+      onClick={(e) => {
+        if (!userId) return navigate(signInUrl);
+        if (!on) stitch(e.currentTarget);
+        mutate(!on);
+      }}
+      className={cn("flex size-10 items-center justify-center rounded-full bg-card text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", className)}
     >
       <Heart className={cn("size-[18px]", on && "fill-primary text-primary")} strokeWidth={1.75} />
     </button>

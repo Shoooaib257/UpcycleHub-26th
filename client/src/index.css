@@ -4,26 +4,31 @@
 
 @layer base {
   :root {
-    --background: 100 11% 96%;
-    --foreground: 155 22% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 155 22% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 155 22% 11%;
-    --primary: 160 84% 22%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 110 10% 91%;
-    --secondary-foreground: 155 22% 11%;
-    --muted: 110 10% 91%;
-    --muted-foreground: 150 7% 37%;
-    --accent: 110 10% 91%;
-    --accent-foreground: 155 22% 11%;
-    --destructive: 4 65% 43%;
+    --background: 47 60% 97%;
+    --foreground: 79 36% 15%;
+    --card: 45 70% 99%;
+    --card-foreground: 79 36% 15%;
+    --popover: 45 70% 99%;
+    --popover-foreground: 79 36% 15%;
+    --primary: 81 48% 29%;
+    --primary-foreground: 47 60% 97%;
+    --secondary: 44 45% 90%;
+    --secondary-foreground: 79 36% 15%;
+    --muted: 74 35% 89%;
+    --muted-foreground: 76 16% 34%;
+    --accent: 74 35% 89%;
+    --accent-foreground: 79 36% 15%;
+    --destructive: 6 62% 42%;
     --destructive-foreground: 0 0% 100%;
-    --border: 120 8% 86%;
-    --input: 120 7% 78%;
-    --ring: 160 84% 22%;
-    --radius: 0.625rem;
+    --border: 43 38% 84%;
+    --input: 43 32% 76%;
+    --ring: 81 48% 29%;
+    --radius: 0.875rem;
+    --olive: #718d37;
+    --sage: #a3c39f;
+    --mint: #d4debb;
+    --beige: #e0d4b4;
+    --taupe: #b6a78a;
   }
 
   * {
@@ -39,7 +44,7 @@
   }
 
   h1, h2 {
-    @apply font-display font-medium;
+    @apply font-display font-semibold;
     text-wrap: balance;
   }
 
@@ -57,14 +62,37 @@
   }
 
   .panel {
-    @apply rounded-2xl border bg-card;
+    @apply rounded-3xl border bg-card;
   }
 
   /* The paper tag that says what an item used to be. The notch and hole are drawn in one background. */
   .tag {
     @apply inline-block max-w-full truncate py-1 pl-7 pr-3 text-[13px] font-medium leading-5;
-    color: #4a3a1c;
-    background: radial-gradient(circle at 15px 50%, #6f5b34 2.5px, transparent 3px), #e6cb91;
+    color: #3d3418;
+    background: radial-gradient(circle at 15px 50%, #7a6a45 2.5px, transparent 3px), var(--beige);
     clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   }
+
+  .stamp {
+    @apply pointer-events-none inline-block rounded-lg border-4 px-3 py-0.5 text-2xl font-semibold;
+    color: #a3341f;
+    border-color: currentColor;
+    background: rgb(252 250 243 / 0.88);
+    transform: rotate(-12deg);
+    animation: thump 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+
+  .leaf {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+}
+
+@keyframes thump {
+  from { opacity: 0; transform: rotate(-24deg) scale(2.4); }
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

@@ -30,14 +30,14 @@ export type ProductInput = z.input<typeof productInput>;
 
 export const statusInput = z.object({ status: z.enum(STATUSES) });
 
-const cents = z.coerce.number().int().min(0).max(100_000_000).optional();
+const paise = z.coerce.number().int().min(0).max(100_000_000).optional();
 export const productQuery = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.enum(CATEGORIES).optional(),
   condition: z.enum(CONDITIONS).optional(),
   seller: z.string().max(100).optional(),
-  min: cents,
-  max: cents,
+  min: paise,
+  max: paise,
   sort: z.enum(SORTS).default("newest"),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });

@@ -5,7 +5,7 @@ export default function Person({ name, avatarUrl, className }: { name: string; a
   return (
     <Avatar className={className}>
       {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-      <AvatarFallback className="bg-[#1f3a2f] text-sm font-medium text-white">{initials}</AvatarFallback>
+      <AvatarFallback className="bg-[#566f28] text-sm font-medium text-white">{initials}</AvatarFallback>
     </Avatar>
   );
 }

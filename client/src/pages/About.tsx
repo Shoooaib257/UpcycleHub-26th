@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Article from "@/components/Article";
 import { Button } from "@/components/ui/button";
+import workshop from "@/assets/workshop.webp";
 
 export default function About() {
   return (
@@ -14,6 +15,7 @@ export default function About() {
           ["For buyers", "Search by item or by material, save what you like, and ask the maker anything before you buy. You deal with the person who did the work."],
         ]}
       />
+      <div className="page"><img src={workshop} alt="A workshop shelf of rebuilt pieces" className="mb-8 max-h-96 w-full rounded-3xl object-cover" loading="lazy" /></div>
       <div className="page flex flex-wrap gap-3">
         <Button asChild><Link to="/browse">Browse items</Link></Button>
         <Button asChild variant="outline"><Link to="/add-product">Sell a piece</Link></Button>

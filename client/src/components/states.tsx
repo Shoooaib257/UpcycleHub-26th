@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
+import Rebuild from "@/components/Rebuild";
 import { Button } from "@/components/ui/button";
 
 export const Loading = () => (
-  <div className="page py-16 text-muted-foreground" role="status">Loading</div>
+  <div className="page flex flex-col items-center py-16 text-sm text-muted-foreground" role="status">
+    <Rebuild interactive={false} every={900} className="w-32" />
+    Loading
+  </div>
 );
 
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (

@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Heart, Menu, MessageCircle, Plus, X } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import { Heart, MessageCircle, Plus } from "lucide-react";
 import Person from "@/components/Person";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,23 +10,22 @@ import { useMe } from "@/hooks/use-me";
 import { cn } from "@/lib/utils";
 
 export const Logo = () => (
-  <span className="flex items-center gap-2 font-display text-lg font-semibold">
-    <svg className="size-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-    </svg>
+  <span className="flex items-center gap-2 text-lg font-semibold">
+    <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+      <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    </span>
     Upcycle Hub
   </span>
 );
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  cn("rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground", isActive && "bg-secondary text-foreground");
+  cn("rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground", isActive && "bg-secondary text-foreground");
 
 export default function Header() {
   const { isLoaded, userId, signOut } = useAuth();
   const { data: me } = useMe();
-  const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
 
   const links = [
     { to: "/browse", label: "Browse" },
@@ -46,8 +44,8 @@ export default function Header() {
         <div className="ml-auto flex items-center gap-1">
           {userId ? (
             <>
-              <Button asChild variant="ghost" size="icon"><Link to="/saved" aria-label="Saved items"><Heart strokeWidth={1.75} /></Link></Button>
-              <Button asChild variant="ghost" size="icon" className="relative">
+              <Button asChild variant="ghost" size="icon"><Link to="/saved" aria-label="Saved items" data-saved-target><Heart strokeWidth={1.75} /></Link></Button>
+              <Button asChild variant="ghost" size="icon" className="relative hidden md:inline-flex">
                 <Link to="/messages" aria-label={me?.unread ? `Messages, ${me.unread} unread` : "Messages"}>
                   <MessageCircle strokeWidth={1.75} />
                   {!!me?.unread && (
@@ -77,17 +75,8 @@ export default function Header() {
               <Button asChild size="sm"><Link to="/sign-up">Join</Link></Button>
             </>
           )}
-          <Button variant="ghost" size="icon" className="md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>
-            {open ? <X /> : <Menu />}
-          </Button>
         </div>
       </div>
-      {open && (
-        <nav id="mobile-menu" className="page flex flex-col gap-1 border-t py-3 md:hidden" aria-label="Mobile">
-          {links.map((link) => <NavLink key={link.to} to={link.to} className={linkClass}>{link.label}</NavLink>)}
-          <NavLink to={userId ? "/add-product" : "/sign-in"} className={linkClass}>{userId ? "List an item" : "Sign in"}</NavLink>
-        </nav>
-      )}
     </header>
   );
 }

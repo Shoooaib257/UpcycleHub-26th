@@ -30,7 +30,7 @@ export const products = upcycle.table("products", {
   title: text("title").notNull(),
   madeFrom: text("made_from").notNull().default(""),
   description: text("description").notNull(),
-  price: integer("price").notNull(), // cents
+  price: integer("price").notNull(), // paise
   category: text("category").notNull(),
   condition: text("condition").notNull(),
   location: text("location").notNull(),

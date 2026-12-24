@@ -42,7 +42,7 @@ export default function Dashboard() {
   const stats = [
     ["For sale", String(forSale.length), `${formatPrice(sum(forSale, "price"))} asking in total`],
     ["Sold", String(sold.length), `${formatPrice(sum(sold, "price"))} at listed price`],
-    ["Views", sum(data, "views").toLocaleString("en-US"), "Across all your listings"],
+    ["Views", sum(data, "views").toLocaleString("en-IN"), "Across all your listings"],
   ];
 
   return (
@@ -70,7 +70,10 @@ export default function Dashboard() {
             {data.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                 <Link to={`/product/${p.id}`} className="flex min-w-0 flex-1 basis-64 items-center gap-4 rounded-lg hover:underline">
-                  <span className="size-14 shrink-0 overflow-hidden rounded-lg bg-muted">{p.imageId && <img src={imageUrl(p.imageId)} alt="" className="size-full object-cover" />}</span>
+                  <span className="relative size-14 shrink-0">
+                    <span className="block size-full overflow-hidden rounded-xl bg-muted">{p.imageId && <img src={imageUrl(p.imageId)} alt="" className="size-full object-cover" />}</span>
+                    {p.status === "sold" && <span className="stamp absolute -left-1 top-4 border-2 px-1 py-0 text-[11px]" aria-hidden="true">Sold</span>}
+                  </span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{p.title}</span>
                     <span className="block text-sm tabular-nums text-muted-foreground">{formatPrice(p.price)}</span>

@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import TabBar, { useTabBar } from "@/components/TabBar";
 import { Loading } from "@/components/states";
 import { useAuth, useSignInUrl } from "@/context/auth";
 import Home from "@/pages/Home";
+// Not split off: a photo can only fly to a page that renders at once.
+import Product from "@/pages/Product";
 
 const About = lazy(() => import("@/pages/About"));
 const Browse = lazy(() => import("@/pages/Browse"));
@@ -16,7 +19,6 @@ const Member = lazy(() => import("@/pages/Member"));
 const Messages = lazy(() => import("@/pages/Messages"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
-const Product = lazy(() => import("@/pages/Product"));
 const Saved = lazy(() => import("@/pages/Saved"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const SignIn = lazy(() => import("@/pages/SignIn"));
@@ -36,10 +38,13 @@ function MyProfile() {
 
 export default function App() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const how = useNavigationType();
+  const tabs = useTabBar();
+  // Going back keeps your place, so a photo can fly home to its card.
+  useEffect(() => { if (how !== "POP") window.scrollTo(0, 0); }, [pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={tabs ? "flex min-h-screen flex-col pb-16 md:pb-0" : "flex min-h-screen flex-col"}>
       <a href="#main" className="sr-only z-50 rounded-lg bg-card px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <Header />
       <main id="main" className="flex flex-1 flex-col">
@@ -69,6 +74,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
+      <TabBar />
       <Toaster />
     </div>
   );
