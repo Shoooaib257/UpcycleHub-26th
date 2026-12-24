@@ -1,108 +1,90 @@
-import { pgTable, text, serial, integer, boolean, timestamp, uuid } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod";
+import { sql } from "drizzle-orm";
+import {
+  bigserial, boolean, customType, index, integer, pgSchema, primaryKey, serial, text, timestamp, unique,
+} from "drizzle-orm/pg-core";
 
-// User table with role information
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey(),
-  username: text("username").notNull().unique(),
-  email: text("email").notNull().unique(),
-  password: text("password").notNull(),
-  fullName: text("full_name").notNull(),
-  avatar: text("avatar"),
-  isSeller: boolean("is_seller").default(false),
-  isCollector: boolean("is_collector").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
+const bytea = customType<{ data: Buffer }>({
+  dataType: () => "bytea",
+  // PGlite returns Uint8Array, node-postgres returns Buffer.
+  fromDriver: (value) => Buffer.from(value as Uint8Array),
 });
 
-// Products table
-export const products = pgTable("products", {
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+// Own schema, so these tables never collide with the older Supabase ones in `public`
+// and are not exposed through Supabase's auto-generated REST API.
+export const upcycle = pgSchema("upcycle");
+
+export const users = upcycle.table("users", {
+  id: text("id").primaryKey(), // Clerk user id
+  name: text("name").notNull(),
+  avatarUrl: text("avatar_url"),
+  bio: text("bio").notNull().default(""),
+  location: text("location").notNull().default(""),
+  createdAt: createdAt(),
+});
+
+export const products = upcycle.table("products", {
   id: serial("id").primaryKey(),
-  uuid: uuid("uuid").notNull().defaultRandom(),
+  sellerId: text("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
+  madeFrom: text("made_from").notNull().default(""),
   description: text("description").notNull(),
-  price: integer("price").notNull(), // Store in cents
+  price: integer("price").notNull(), // cents
   category: text("category").notNull(),
   condition: text("condition").notNull(),
   location: text("location").notNull(),
-  sellerId: uuid("seller_id").notNull().references(() => users.id),
   status: text("status").notNull().default("active"),
-  views: integer("views").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+  views: integer("views").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [
+  index("products_browse_idx").on(t.status, t.createdAt),
+  index("products_seller_idx").on(t.sellerId),
+]);
 
-// Product images table
-export const productImages = pgTable("product_images", {
-  id: serial("id").primaryKey(),
-  productId: integer("product_id").notNull().references(() => products.id),
-  url: text("url").notNull(),
-  isMain: boolean("is_main").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+// shortcut: images live in Postgres, fine to a few thousand listings; move to object storage past that.
+export const productImages = upcycle.table("product_images", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()::text`),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
+}, (t) => [index("product_images_product_idx").on(t.productId, t.position)]);
 
-// Conversation table for messaging
-export const conversations = pgTable("conversations", {
-  id: serial("id").primaryKey(),
-  productId: integer("product_id").notNull().references(() => products.id),
-  buyerId: uuid("buyer_id").notNull().references(() => users.id),
-  sellerId: uuid("seller_id").notNull().references(() => users.id),
-  lastMessage: text("last_message"),
-  lastMessageTime: timestamp("last_message_time"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export const savedItems = upcycle.table("saved_items", {
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.productId] }),
+  index("saved_items_product_idx").on(t.productId),
+]);
 
-// Message table for chat messages
-export const messages = pgTable("messages", {
+export const conversations = upcycle.table("conversations", {
   id: serial("id").primaryKey(),
-  conversationId: integer("conversation_id").notNull().references(() => conversations.id),
-  senderId: integer("sender_id").notNull().references(() => users.id),
+  // The chat outlives the listing, so the title is kept alongside a nullable link.
+  productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+  productTitle: text("product_title").notNull(),
+  buyerId: text("buyer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sellerId: text("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  buyerUnread: boolean("buyer_unread").notNull().default(false),
+  sellerUnread: boolean("seller_unread").notNull().default(false),
+  lastMessage: text("last_message").notNull().default(""),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  unique("conversations_product_buyer_key").on(t.productId, t.buyerId),
+  index("conversations_buyer_idx").on(t.buyerId),
+  index("conversations_seller_idx").on(t.sellerId),
+]);
+
+export const messages = upcycle.table("messages", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  conversationId: integer("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  senderId: text("sender_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   content: text("content").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Insert schemas
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  uuid: true,
-  createdAt: true,
-});
-
-export const insertProductSchema = createInsertSchema(products).omit({
-  id: true,
-  uuid: true,
-  views: true,
-  createdAt: true,
-});
-
-export const insertProductImageSchema = createInsertSchema(productImages).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertConversationSchema = createInsertSchema(conversations).omit({
-  id: true,
-  lastMessage: true,
-  lastMessageTime: true,
-  createdAt: true,
-});
-
-export const insertMessageSchema = createInsertSchema(messages).omit({
-  id: true,
-  createdAt: true,
-});
-
-// Types
-export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-
-export type Product = typeof products.$inferSelect;
-export type InsertProduct = z.infer<typeof insertProductSchema>;
-
-export type ProductImage = typeof productImages.$inferSelect;
-export type InsertProductImage = z.infer<typeof insertProductImageSchema>;
-
-export type Conversation = typeof conversations.$inferSelect;
-export type InsertConversation = z.infer<typeof insertConversationSchema>;
-
-export type Message = typeof messages.$inferSelect;
-export type InsertMessage = z.infer<typeof insertMessageSchema>;
+  createdAt: createdAt(),
+}, (t) => [
+  index("messages_conversation_idx").on(t.conversationId, t.id),
+  index("messages_sender_idx").on(t.senderId, t.createdAt),
+]);

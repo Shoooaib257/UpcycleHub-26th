@@ -1,242 +1,98 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import ProductGrid from "@/components/ProductGrid";
-import { apiRequest } from "@/lib/queryClient";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Search } from "lucide-react";
+import { CATEGORIES, CONDITIONS, type ProductPage } from "@shared/api";
+import Choice from "@/components/Choice";
+import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
+import { Empty, LoadError } from "@/components/states";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import { Search, Filter } from "lucide-react";
-import { Product } from "@shared/schema";
+import { Input } from "@/components/ui/input";
+import { useTitle } from "@/hooks/use-title";
+import { api } from "@/lib/api";
+import { parsePrice } from "@/lib/format";
 
-const ITEMS_PER_PAGE = 8;
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "price_asc", label: "Price, low to high" },
+  { value: "price_desc", label: "Price, high to low" },
+  { value: "popular", label: "Most viewed" },
+];
+const PRICES = [
+  { value: "any", label: "Any price" },
+  { value: "0-50", label: "Under $50" },
+  { value: "50-100", label: "$50 to $100" },
+  { value: "100-250", label: "$100 to $250" },
+  { value: "250-", label: "$250 and up" },
+];
 
-const Browse = () => {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+export default function Browse() {
+  useTitle("Browse");
+  // The address holds every filter, so results can be shared and Back works.
+  const [params, setParams] = useSearchParams();
+  const get = (key: string) => params.get(key) ?? "";
+  const [text, setText] = useState(get("q"));
 
-  // Fetch all products
-  const { data: productsData, isLoading: isLoadingProducts } = useQuery({
-    queryKey: ['/api/products', selectedCategory],
-    queryFn: async () => {
-      const url = selectedCategory 
-        ? `/api/products?category=${selectedCategory}` 
-        : '/api/products';
-      const res = await apiRequest('GET', url, undefined);
-      return res.json();
-    },
+  const update = (changes: Record<string, string>, replace = false) => setParams((old) => {
+    const next = new URLSearchParams(old);
+    if (!("page" in changes)) next.delete("page");
+    for (const [key, value] of Object.entries(changes)) value ? next.set(key, value) : next.delete(key);
+    return next;
+  }, { replace });
+
+  const q = get("q");
+  useEffect(() => setText(q), [q]);
+  useEffect(() => {
+    if (text.trim() === q) return;
+    const timer = setTimeout(() => update({ q: text.trim() }, true), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const request = new URLSearchParams();
+  for (const key of ["q", "category", "condition", "sort", "page"]) if (get(key)) request.set(key, get(key));
+  const [min, max] = get("price").split("-").map((value) => parsePrice(value ?? ""));
+  if (min) request.set("min", String(min));
+  if (max) request.set("max", String(max));
+
+  const { data, error, isPlaceholderData, refetch } = useQuery({
+    queryKey: ["products", request.toString()],
+    queryFn: () => api<ProductPage>(`/products?${request}`),
+    placeholderData: keepPreviousData,
   });
-
-  // Fetch images for products
-  const { data: imagesData, isLoading: isLoadingImages } = useQuery({
-    queryKey: ['/api/products/images', productsData?.products],
-    queryFn: async () => {
-      if (!productsData || !productsData.products || !productsData.products.length) {
-        return { images: {} };
-      }
-      
-      const productImagesMap: Record<number, any[]> = {};
-      
-      await Promise.all(
-        productsData.products.map(async (product: Product) => {
-          const res = await apiRequest('GET', `/api/products/${product.id}/images`, undefined);
-          const data = await res.json();
-          productImagesMap[product.id] = data.images || [];
-        })
-      );
-      
-      return { images: productImagesMap };
-    },
-    enabled: Boolean(productsData?.products?.length),
-  });
-
-  const products = productsData?.products || [];
-  const productImages = imagesData?.images || {};
-  const isLoading = isLoadingProducts || isLoadingImages;
-
-  // Filter products by search query
-  const filteredProducts = products.filter((product: Product) => {
-    if (!searchQuery) return true;
-    return (
-      product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.category.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  });
-
-  // Calculate pagination
-  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    // The filtering happens in real-time above, this just prevents form submission
-  };
-
-  const handleCategoryChange = (value: string) => {
-    setSelectedCategory(value);
-    setCurrentPage(1); // Reset to first page when changing category
-  };
+  const filtered = ["q", "category", "condition", "price"].some(get);
+  const goTo = (page: number) => { update({ page: page > 1 ? String(page) : "" }); window.scrollTo(0, 0); };
 
   return (
-    <section className="container mx-auto py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:justify-between md:items-baseline mb-8">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-4 md:mb-0">Browse Items</h2>
-          <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4 w-full md:w-auto">
-            <form onSubmit={handleSearch} className="relative flex-grow w-full sm:w-auto">
-              <Input
-                type="search"
-                className="w-full pr-10"
-                placeholder="Search items..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                <Search className="h-5 w-5 text-neutral-400" />
-              </div>
-            </form>
-            
-            <Select value={selectedCategory} onValueChange={handleCategoryChange}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <div className="flex items-center">
-                  <Filter className="mr-2 h-4 w-4" />
-                  <SelectValue placeholder="Filter" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="Clothing">Clothing</SelectItem>
-                <SelectItem value="Electronics">Electronics</SelectItem>
-                <SelectItem value="Furniture">Furniture</SelectItem>
-                <SelectItem value="Home Goods">Home Goods</SelectItem>
-                <SelectItem value="Photography">Photography</SelectItem>
-                <SelectItem value="Vintage">Vintage</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+    <div className="page py-10">
+      <h1 className="text-4xl">{get("category") || "All items"}</h1>
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-[1fr_repeat(4,11rem)]">
+        <div className="relative col-span-2 lg:col-span-1">
+          <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
+          <Input type="search" aria-label="Search items" placeholder="Search by item or material" maxLength={100} className="bg-card pl-9" value={text} onChange={(e) => setText(e.target.value)} />
         </div>
-
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:gap-x-8">
-            {[...Array(ITEMS_PER_PAGE)].map((_, index) => (
-              <div key={index} className="animate-pulse">
-                <div className="w-full min-h-80 bg-neutral-200 aspect-w-1 aspect-h-1 rounded-md"></div>
-                <div className="mt-4 flex justify-between">
-                  <div>
-                    <div className="h-4 bg-neutral-200 rounded w-24"></div>
-                    <div className="mt-1 h-3 bg-neutral-200 rounded w-16"></div>
-                  </div>
-                  <div className="h-4 bg-neutral-200 rounded w-12"></div>
-                </div>
-                <div className="mt-2 h-8 bg-neutral-200 rounded"></div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <>
-            {filteredProducts.length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-neutral-600">No items found. Try adjusting your search criteria.</p>
-              </div>
-            ) : (
-              <ProductGrid
-                products={paginatedProducts}
-                productImages={productImages}
-              />
-            )}
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-10 flex justify-center">
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious 
-                        href="#" 
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (currentPage > 1) setCurrentPage(currentPage - 1);
-                        }} 
-                        className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
-                      />
-                    </PaginationItem>
-                    
-                    {Array.from({ length: Math.min(totalPages, 5) }).map((_, i) => {
-                      let pageNum: number;
-                      
-                      if (totalPages <= 5) {
-                        // If there are 5 or fewer pages, just show all pages
-                        pageNum = i + 1;
-                      } else if (currentPage <= 3) {
-                        // If we're near the start, show pages 1-5
-                        pageNum = i + 1;
-                      } else if (currentPage >= totalPages - 2) {
-                        // If we're near the end, show the last 5 pages
-                        pageNum = totalPages - 4 + i;
-                      } else {
-                        // Otherwise show 2 pages before and after the current page
-                        pageNum = currentPage - 2 + i;
-                      }
-                      
-                      return (
-                        <PaginationItem key={pageNum}>
-                          <PaginationLink 
-                            href="#" 
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setCurrentPage(pageNum);
-                            }}
-                            isActive={currentPage === pageNum}
-                          >
-                            {pageNum}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    })}
-                    
-                    {totalPages > 5 && currentPage < totalPages - 2 && (
-                      <PaginationItem>
-                        <PaginationEllipsis />
-                      </PaginationItem>
-                    )}
-                    
-                    <PaginationItem>
-                      <PaginationNext 
-                        href="#" 
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-                        }} 
-                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </div>
-            )}
-          </>
-        )}
+        <Choice aria-label="Category" className="bg-card" value={get("category") || "all"} onChange={(v) => update({ category: v === "all" ? "" : v })} options={[{ value: "all", label: "All categories" }, ...CATEGORIES]} />
+        <Choice aria-label="Condition" className="bg-card" value={get("condition") || "all"} onChange={(v) => update({ condition: v === "all" ? "" : v })} options={[{ value: "all", label: "Any condition" }, ...CONDITIONS]} />
+        <Choice aria-label="Price" className="bg-card" value={get("price") || "any"} onChange={(v) => update({ price: v === "any" ? "" : v })} options={PRICES} />
+        <Choice aria-label="Sort by" className="bg-card" value={get("sort") || "newest"} onChange={(v) => update({ sort: v === "newest" ? "" : v })} options={SORT_OPTIONS} />
       </div>
-    </section>
-  );
-};
 
-export default Browse;
+      <div className="mb-6 mt-4 flex h-9 items-center gap-3 text-sm text-muted-foreground">
+        <p aria-live="polite" className="tabular-nums">{data && !error && `${data.total} ${data.total === 1 ? "item" : "items"}`}</p>
+        {filtered && <Button variant="link" size="sm" className="px-0" onClick={() => { setText(""); setParams({}); }}>Clear filters</Button>}
+      </div>
+
+      {error ? <LoadError error={error} retry={refetch} />
+        : !data ? <ProductGridSkeleton />
+        : data.products.length === 0 ? <Empty title="Nothing matches">Try fewer words or a wider price range.</Empty>
+        : <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}><ProductGrid items={data.products} /></div>}
+
+      {data && !error && data.pages > 1 && (
+        <nav className="mt-12 flex items-center justify-center gap-4" aria-label="Pages">
+          <Button variant="outline" disabled={data.page <= 1} onClick={() => goTo(data.page - 1)}>Previous</Button>
+          <span className="text-sm tabular-nums text-muted-foreground">Page {data.page} of {data.pages}</span>
+          <Button variant="outline" disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)}>Next</Button>
+        </nav>
+      )}
+    </div>
+  );
+}

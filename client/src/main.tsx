@@ -1,20 +1,24 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { ClerkProvider } from '@clerk/clerk-react';
-import App from './App';
-import './index.css';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/instrument-sans";
+import App from "./App";
+import { ClerkSession, DemoSession } from "./context/auth";
+import "./index.css";
 
-// Get your Clerk publishable key from environment variables
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
-if (!publishableKey) {
-  throw new Error("Missing Clerk Publishable Key");
-}
-
-ReactDOM.createRoot(document.getElementById('root')!).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ClerkProvider publishableKey={publishableKey}>
-      <App />
-    </ClerkProvider>
-  </React.StrictMode>
+    <BrowserRouter>
+      {publishableKey ? (
+        <ClerkSession publishableKey={publishableKey}><App /></ClerkSession>
+      ) : import.meta.env.DEV ? (
+        <DemoSession><App /></DemoSession>
+      ) : (
+        <p style={{ padding: 32 }}>This site is not set up yet: VITE_CLERK_PUBLISHABLE_KEY was missing when it was built.</p>
+      )}
+    </BrowserRouter>
+  </React.StrictMode>,
 );

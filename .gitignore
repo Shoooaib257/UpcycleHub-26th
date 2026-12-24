@@ -44,3 +44,5 @@ vite.config.ts.*
 
 # Netlify
 .netlify
+# Local demo database
+.data
